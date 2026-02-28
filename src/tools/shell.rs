@@ -18,6 +18,24 @@ const SAFE_ENV_VARS: &[&str] = &[
     "PATH", "HOME", "TERM", "LANG", "LC_ALL", "LC_CTYPE", "USER", "SHELL", "TMPDIR",
 ];
 
+/// Android runtime environment variables required by `app_process` / ART VM.
+/// Without these, commands that use `am` (Activity Manager) — including all
+/// `termux-api` commands — hang indefinitely because `app_process` cannot
+/// bootstrap the Dalvik/ART runtime. These are system-level read-only paths,
+/// not secrets. On non-Android platforms they simply do not exist and are skipped.
+const ANDROID_ENV_VARS: &[&str] = &[
+    "ANDROID_ROOT",
+    "ANDROID_DATA",
+    "ANDROID_ART_ROOT",
+    "ANDROID_I18N_ROOT",
+    "ANDROID_TZDATA_ROOT",
+    "ANDROID_ASSETS",
+    "ANDROID_STORAGE",
+    "BOOTCLASSPATH",
+    "DEX2OATBOOTCLASSPATH",
+    "SYSTEMSERVERCLASSPATH",
+];
+
 /// Shell command execution tool with sandboxing
 pub struct ShellTool {
     security: Arc<SecurityPolicy>,
@@ -58,6 +76,7 @@ pub(super) fn collect_allowed_shell_env_vars(security: &SecurityPolicy) -> Vec<S
     for key in SAFE_ENV_VARS
         .iter()
         .copied()
+        .chain(ANDROID_ENV_VARS.iter().copied())
         .chain(security.shell_env_passthrough.iter().map(|s| s.as_str()))
     {
         let candidate = key.trim();

@@ -70,7 +70,9 @@ adb shell /data/local/tmp/zeroclaw --version
 
 ## Building from Source
 
-To build for Android yourself:
+### Cross-compiling from a Desktop Host
+
+To cross-compile for Android from Linux/macOS:
 
 ```bash
 # Install Android NDK
@@ -84,6 +86,29 @@ export PATH=$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH
 # Build
 cargo build --release --target armv7-linux-androideabi
 cargo build --release --target aarch64-linux-android
+```
+
+### Building Natively in Termux
+
+Compile ZeroClaw directly on an Android device inside Termux.
+
+#### Prerequisites
+
+```bash
+pkg install git rust clang make pkg-config openssl
+```
+
+#### Build
+
+```bash
+git clone https://github.com/zeroclaw-labs/zeroclaw.git
+cd zeroclaw
+
+# 1. Override the linker: aarch64-linux-android21-clang -> clang
+# 2. Disable wasm-tools: wasmtime does not compile on aarch64-linux-android.
+
+CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=clang \
+  cargo install --path . --no-default-features --locked
 ```
 
 ## Troubleshooting
